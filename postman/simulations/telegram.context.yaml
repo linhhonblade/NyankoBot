@@ -1,0 +1,42 @@
+purpose:
+  stands_in_for: Telegram Bot API sendMessage
+  unblocks: Local verification of the bot's HTTP request and error handling
+assumptions:
+  - id: send-message-contract
+    status: supported
+    claim: Telegram sendMessage accepts chat_id and text and returns an ok field.
+    reason: This is specified by the Telegram Bot API; the mock implements only
+      the subset needed by the bot and is not the provider's mock.
+    verification: On 2026-12-04, reviewed the Telegram Bot API documentation.
+      Postman CLI 1.75.0 simulation received a successful request and a rejected
+      request from the Python caller. No real Telegram service was contacted.
+      Owner-mock discovery was skipped because the CLI was not signed in.
+    source: https://core.telegram.org/bots/api#sendmessage; daily_bot.py;
+      postman/mocks/telegram/default.js; tests/test_telegram_simulation.py
+    updated_at: "2026-12-04"
+  - id: real-credentials-and-delivery
+    status: unknown
+    claim: The configured account and chat can receive bot messages.
+    reason: This depends on the user's actual credentials and chat setup.
+    verification: Only fake credentials and a local stand-in were used.
+    source: tests/test_telegram_simulation.py
+    updated_at: "2026-12-04"
+  - id: send-to-forum-topic
+    status: supported
+    claim: sendMessage accepts an integer message_thread_id for forum topics.
+    reason: Telegram documents the field for forum supergroups and bot private
+      chats with forum topic mode. The local mock only models one forum topic.
+    verification: On 2026-12-04, reviewed the Telegram sendMessage documentation.
+      Postman CLI 1.75.0 recorded HTTP 200 for topic 42 and HTTP 400 for an
+      incorrect topic; the test uses fake credentials and a local stand-in.
+      The real chat, permissions and topic remain unverified. Owner-mock
+      discovery was skipped because the CLI was not signed in.
+    source: https://core.telegram.org/bots/api/methods/sendmessage.md;
+      daily_bot.py; postman/mocks/telegram/default.js;
+      tests/test_telegram_simulation.py
+    updated_at: "2026-12-04"
+fingerprints:
+  - id: initial-local-run
+    date: "2026-12-04"
+    commit: c407b9cbf648d05f02621358c0199db7a6993154 (working tree modified)
+    cli: 1.75.0

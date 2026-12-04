@@ -1,0 +1,4 @@
+lunar-python==1.4.9
+microsoft-copilot-sdk==2.0.7
+requests>=2.32,<3
+tzdata>=2025.1

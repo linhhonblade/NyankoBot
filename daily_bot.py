@@ -1,0 +1,98 @@
+import asyncio
+import datetime as dt
+import os
+
+import requests
+from copilot import CopilotClient
+from copilot.session_events import AssistantMessageData
+
+from bazi_daily import VIETNAM, build_message
+
+PROMPT = """Bạn là chuyên gia bát tự. Luận chi tiết vận hôm nay bằng tiếng Việt.
+
+Thông tin lá số và hoàn cảnh:
+{profile}
+
+Dữ liệu đã tính sẵn lúc 07:00 giờ Việt Nam (KHÔNG tính lại):
+{facts}
+
+Yêu cầu:
+1. Phân tích công việc, tiền bạc, quan hệ/tình cảm, sức khỏe/tinh thần.
+2. Nêu việc nên làm và nên tránh, kèm khung giờ nếu hợp lý.
+3. Giữ giọng thẳng thắn, không an ủi quá mức, dưới 400 từ.
+4. Không tự khẳng định các dữ liệu lịch chưa được cung cấp; xem đây là
+   nội dung tham khảo, không thay thế tư vấn y tế hay tài chính."""
+
+
+def required_env(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Thiếu biến môi trường {name}")
+    return value
+
+
+async def ask_copilot(prompt: str) -> str:
+    async with CopilotClient(mode="empty") as client:
+        async with await client.create_session(
+            model="auto", tools={"available_tools": []}
+        ) as session:
+            response = await session.send_and_wait(prompt, timeout=180)
+    if not response or not isinstance(response.data, AssistantMessageData):
+        raise RuntimeError("Copilot không trả về nội dung")
+    answer = response.data.content.strip()
+    if not answer:
+        raise RuntimeError("Copilot trả về nội dung trống")
+    return answer
+
+
+def split_message(text: str, limit: int = 4000):
+    chunk = []
+    size = 0
+    for char in text:
+        units = len(char.encode("utf-16-le")) // 2
+        if size + units > limit:
+            yield "".join(chunk)
+            chunk, size = [], 0
+        chunk.append(char)
+        size += units
+    if chunk:
+        yield "".join(chunk)
+
+
+def send_telegram(text: str, token: str, chat_id: str, thread_id: int) -> None:
+    for chunk in split_message(text):
+        try:
+            response = requests.post(
+                f"https://api.telegram.org/bot{token}/sendMessage",
+                json={"chat_id": chat_id, "message_thread_id": thread_id, "text": chunk},
+                timeout=20,
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except requests.RequestException:
+            # Requests exceptions may contain the bot token in the URL.
+            raise RuntimeError("Gửi Telegram thất bại (lỗi HTTP hoặc kết nối)") from None
+        except ValueError:
+            raise RuntimeError("Telegram trả về JSON không hợp lệ") from None
+        if not isinstance(payload, dict) or payload.get("ok") is not True:
+            raise RuntimeError("Telegram từ chối tin nhắn")
+
+
+async def main() -> None:
+    profile = required_env("BAZI_PROFILE")
+    token = required_env("TG_TOKEN")
+    chat_id = required_env("TG_CHAT_ID")
+    try:
+        thread_id = int(required_env("TG_THREAD_ID"))
+    except ValueError:
+        raise RuntimeError("TG_THREAD_ID phải là số nguyên") from None
+    if thread_id <= 0:
+        raise RuntimeError("TG_THREAD_ID phải là số nguyên dương")
+    facts = build_message(dt.datetime.now(VIETNAM).date())
+    answer = await ask_copilot(PROMPT.format(profile=profile, facts=facts))
+    send_telegram(f"{facts}\n\n{answer}", token, chat_id, thread_id)
+    print("Telegram message sent.")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
