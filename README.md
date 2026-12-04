@@ -16,9 +16,13 @@ tư vấn y tế hay tài chính.
      Bot phải là thành viên nhóm và có quyền gửi tin vào topic đó.
    - `BAZI_PROFILE`: lá số, đại vận và bối cảnh cá nhân muốn đưa vào prompt.
      Không ghi lưu niên cố định; bot tự cung cấp can chi năm tương ứng.
-   - `COPILOT_GITHUB_TOKEN`: fine-grained personal access token của tài khoản
-     có quyền dùng Copilot, với quyền **Copilot Requests**. Token mặc định
-     `GITHUB_TOKEN` của Actions không thay thế được token này.
+   - `COPILOT_GITHUB_TOKEN`: token người dùng OAuth hoặc GitHub App của tài
+     khoản có quyền dùng Copilot. Xem [hướng dẫn xác thực của SDK](https://github.com/microsoft/copilot-sdk/blob/main/docs/auth/authenticate.md)
+     và lưu ý thời hạn, việc gia hạn token. Trong lần chạy thử của repo này,
+     Copilot từ chối personal access token tại endpoint xử lý model; vì vậy
+     không nên dùng PAT cho cấu hình hiện tại. Token mặc định `GITHUB_TOKEN`
+     của Actions chỉ hỗ trợ Copilot trong các trường hợp tổ chức được
+     [cấu hình phù hợp](https://github.com/microsoft/copilot-sdk/blob/main/docs/auth/server-to-server-tokens.md).
 3. Đưa thay đổi lên nhánh mặc định, bật Actions, sau đó chạy thử
    **Daily BaZi → Run workflow** và kiểm tra Telegram cùng log của job.
 
