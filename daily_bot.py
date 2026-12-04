@@ -1,9 +1,10 @@
 import asyncio
 import datetime as dt
 import os
+from tempfile import TemporaryDirectory
 
 import requests
-from copilot import CopilotClient
+from copilot import CopilotClient, RuntimeConnection
 from copilot.session_events import AssistantMessageData
 
 from bazi_daily import VIETNAM, build_message
@@ -32,11 +33,13 @@ def required_env(name: str) -> str:
 
 
 async def ask_copilot(prompt: str) -> str:
-    async with CopilotClient(mode="empty") as client:
-        async with await client.create_session(
-            model="auto", tools={"available_tools": []}
-        ) as session:
-            response = await session.send_and_wait(prompt, timeout=180)
+    with TemporaryDirectory(prefix="nyanko-copilot-") as directory:
+        runtime = RuntimeConnection.for_default(base_directory=directory)
+        async with CopilotClient(mode="empty", runtime=runtime) as client:
+            async with await client.create_session(
+                model="auto", tools={"available_tools": []}
+            ) as session:
+                response = await session.send_and_wait(prompt, timeout=180)
     if not response or not isinstance(response.data, AssistantMessageData):
         raise RuntimeError("Copilot không trả về nội dung")
     answer = response.data.content.strip()

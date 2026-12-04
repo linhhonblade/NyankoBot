@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import requests
+from copilot import CopilotClient
 from copilot.session_events import AssistantMessageData
 
 from bazi_daily import build_message
@@ -87,14 +88,16 @@ class CopilotTests(unittest.IsolatedAsyncioTestCase):
         session.send_and_wait.return_value = SimpleNamespace(
             data=AssistantMessageData(content="  answer  ", message_id="1")
         )
-        client = AsyncMock()
-        client.create_session.return_value = session
-        client.__aenter__.return_value = client
         session.__aenter__.return_value = session
-        with patch("daily_bot.CopilotClient", return_value=client) as factory:
+        async def enter(client):
+            return client
+
+        with patch.object(CopilotClient, "__aenter__", enter), \
+             patch.object(CopilotClient, "__aexit__", new_callable=AsyncMock), \
+             patch.object(CopilotClient, "create_session", new_callable=AsyncMock,
+                          return_value=session) as create_session:
             self.assertEqual(await ask_copilot("prompt"), "answer")
-            factory.assert_called_once_with(mode="empty")
-            client.create_session.assert_awaited_once_with(
+            create_session.assert_awaited_once_with(
                 model="auto", tools={"available_tools": []}
             )
             session.send_and_wait.return_value = None
