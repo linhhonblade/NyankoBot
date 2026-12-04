@@ -32,12 +32,13 @@ def required_env(name: str) -> str:
     return value
 
 
-async def ask_copilot(prompt: str) -> str:
+async def ask_copilot(prompt: str, github_token: str) -> str:
     with TemporaryDirectory(prefix="nyanko-copilot-") as directory:
         runtime = RuntimeConnection.for_default(base_directory=directory)
         async with CopilotClient(mode="empty", runtime=runtime) as client:
             async with await client.create_session(
-                model="auto", tools={"available_tools": []}
+                model="auto", tools={"available_tools": []},
+                github={"token": github_token},
             ) as session:
                 response = await session.send_and_wait(prompt, timeout=180)
     if not response or not isinstance(response.data, AssistantMessageData):
@@ -85,6 +86,7 @@ async def main() -> None:
     profile = required_env("BAZI_PROFILE")
     token = required_env("TG_TOKEN")
     chat_id = required_env("TG_CHAT_ID")
+    github_token = required_env("COPILOT_GITHUB_TOKEN")
     try:
         thread_id = int(required_env("TG_THREAD_ID"))
     except ValueError:
@@ -92,7 +94,7 @@ async def main() -> None:
     if thread_id <= 0:
         raise RuntimeError("TG_THREAD_ID phải là số nguyên dương")
     facts = build_message(dt.datetime.now(VIETNAM).date())
-    answer = await ask_copilot(PROMPT.format(profile=profile, facts=facts))
+    answer = await ask_copilot(PROMPT.format(profile=profile, facts=facts), github_token)
     send_telegram(f"{facts}\n\n{answer}", token, chat_id, thread_id)
     print("Telegram message sent.")
 

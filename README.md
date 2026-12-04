@@ -30,8 +30,8 @@ vào `BAZI_PROFILE`. Không in bản luận vào log Actions.
 
 ## Chạy trên máy
 
-Cần Python 3.11+, quyền dùng Copilot và các biến môi trường ở trên.
-SDK cũng có thể dùng tài khoản Copilot CLI đã đăng nhập trên máy.
+Cần Python 3.11+, quyền dùng Copilot và các biến môi trường ở trên, bao gồm
+`COPILOT_GITHUB_TOKEN`; bot truyền token này trực tiếp vào session Copilot.
 
 ```powershell
 python -m venv .venv

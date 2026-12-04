@@ -65,7 +65,8 @@ class TelegramTests(unittest.TestCase):
 
 class CopilotTests(unittest.IsolatedAsyncioTestCase):
     async def test_thread_id_is_required_and_validated_before_copilot(self):
-        env = {"BAZI_PROFILE": "profile", "TG_TOKEN": "token", "TG_CHAT_ID": "123"}
+        env = {"BAZI_PROFILE": "profile", "TG_TOKEN": "token", "TG_CHAT_ID": "123",
+               "COPILOT_GITHUB_TOKEN": "copilot-token"}
         with patch("daily_bot.ask_copilot", new_callable=AsyncMock) as ask:
             for value in (None, "", "abc", "0", "-1"):
                 with self.subTest(value=value), patch.dict("os.environ", env, clear=True):
@@ -76,7 +77,8 @@ class CopilotTests(unittest.IsolatedAsyncioTestCase):
             ask.assert_not_awaited()
 
     async def test_main_passes_topic_id_to_telegram(self):
-        env = {"BAZI_PROFILE": "profile", "TG_TOKEN": "token", "TG_CHAT_ID": "123", "TG_THREAD_ID": "42"}
+        env = {"BAZI_PROFILE": "profile", "TG_TOKEN": "token", "TG_CHAT_ID": "123",
+               "TG_THREAD_ID": "42", "COPILOT_GITHUB_TOKEN": "copilot-token"}
         with patch.dict("os.environ", env, clear=True), \
              patch("daily_bot.ask_copilot", new_callable=AsyncMock, return_value="answer"), \
              patch("daily_bot.send_telegram") as send:
@@ -96,13 +98,14 @@ class CopilotTests(unittest.IsolatedAsyncioTestCase):
              patch.object(CopilotClient, "__aexit__", new_callable=AsyncMock), \
              patch.object(CopilotClient, "create_session", new_callable=AsyncMock,
                           return_value=session) as create_session:
-            self.assertEqual(await ask_copilot("prompt"), "answer")
+            self.assertEqual(await ask_copilot("prompt", "test-token"), "answer")
             create_session.assert_awaited_once_with(
-                model="auto", tools={"available_tools": []}
+                model="auto", tools={"available_tools": []},
+                github={"token": "test-token"}
             )
             session.send_and_wait.return_value = None
             with self.assertRaisesRegex(RuntimeError, "Copilot"):
-                await ask_copilot("prompt")
+                await ask_copilot("prompt", "test-token")
 
 
 if __name__ == "__main__":
