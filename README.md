@@ -31,7 +31,7 @@ vào `BAZI_PROFILE`. Không in bản luận vào log Actions.
 ## Chạy trên máy
 
 Cần Python 3.11+, quyền dùng Copilot và các biến môi trường ở trên, bao gồm
-`COPILOT_GITHUB_TOKEN`; bot truyền token này trực tiếp vào session Copilot.
+`COPILOT_GITHUB_TOKEN`; bot dùng token này để xác thực Copilot runtime.
 
 ```powershell
 python -m venv .venv

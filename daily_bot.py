@@ -35,10 +35,12 @@ def required_env(name: str) -> str:
 async def ask_copilot(prompt: str, github_token: str) -> str:
     with TemporaryDirectory(prefix="nyanko-copilot-") as directory:
         runtime = RuntimeConnection.for_default(base_directory=directory)
-        async with CopilotClient(mode="empty", runtime=runtime) as client:
+        async with CopilotClient(
+            mode="empty", runtime=runtime,
+            github={"token": github_token, "use_logged_in_user": False},
+        ) as client:
             async with await client.create_session(
-                model="auto", tools={"available_tools": []},
-                github={"token": github_token},
+                model="auto", tools={"available_tools": []}
             ) as session:
                 response = await session.send_and_wait(prompt, timeout=180)
     if not response or not isinstance(response.data, AssistantMessageData):

@@ -100,8 +100,7 @@ class CopilotTests(unittest.IsolatedAsyncioTestCase):
                           return_value=session) as create_session:
             self.assertEqual(await ask_copilot("prompt", "test-token"), "answer")
             create_session.assert_awaited_once_with(
-                model="auto", tools={"available_tools": []},
-                github={"token": "test-token"}
+                model="auto", tools={"available_tools": []}
             )
             session.send_and_wait.return_value = None
             with self.assertRaisesRegex(RuntimeError, "Copilot"):
