@@ -49,6 +49,8 @@ python -m venv .venv
 Nếu tiết khí đến sau 07:00, năm hoặc tháng có thể đổi trong ngày; dữ liệu gửi
 được ghi rõ là tại 07:00. Đại vận và lá số gốc do bạn cung cấp, không tự tính.
 Kết quả phụ thuộc vào trường phái và chỉ có tính tham khảo.
+Bot hỗ trợ chữ đậm bằng `**...**` trong bản luận; các định dạng Markdown
+khác không được chuyển đổi.
 
 ## Kiểm tra Telegram giả lập
 

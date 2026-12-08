@@ -8,7 +8,12 @@ http.createServer((req, res) => {
   }
   const body = req.body;
   if (!body || body.chat_id !== "123" || body.message_thread_id !== 42 ||
-      typeof body.text !== "string" || !body.text) {
+      typeof body.text !== "string" || !body.text ||
+      !Array.isArray(body.entities) ||
+      body.entities.some(entity => entity.type !== "bold" ||
+        !Number.isInteger(entity.offset) || !Number.isInteger(entity.length) ||
+        entity.offset < 0 || entity.length < 1 ||
+        entity.offset + entity.length > body.text.length)) {
     res.writeHead(400);
     return res.end(JSON.stringify({ ok: false, description: "Bad Request" }));
   }

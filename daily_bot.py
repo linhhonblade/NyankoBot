@@ -1,7 +1,9 @@
 import asyncio
 import datetime as dt
 import os
+import re
 from tempfile import TemporaryDirectory
+from typing import TypedDict
 
 import requests
 from copilot import CopilotClient, RuntimeConnection
@@ -22,7 +24,15 @@ Yêu cầu:
 2. Nêu việc nên làm và nên tránh, kèm khung giờ nếu hợp lý.
 3. Giữ giọng thẳng thắn, không an ủi quá mức, dưới 400 từ.
 4. Không tự khẳng định các dữ liệu lịch chưa được cung cấp; xem đây là
-   nội dung tham khảo, không thay thế tư vấn y tế hay tài chính."""
+   nội dung tham khảo, không thay thế tư vấn y tế hay tài chính.
+5. Để định dạng Telegram, chỉ dùng **chữ đậm** cho tiêu đề; không dùng các
+   cú pháp Markdown khác. Dùng gạch đầu dòng và xuống dòng cho nội dung."""
+
+
+class BoldEntity(TypedDict):
+    type: str
+    offset: int
+    length: int
 
 
 def required_env(name: str) -> str:
@@ -65,12 +75,42 @@ def split_message(text: str, limit: int = 4000):
         yield "".join(chunk)
 
 
+def bold_entities(text: str) -> tuple[str, list[BoldEntity]]:
+    parts = []
+    entities: list[BoldEntity] = []
+    offset = 0
+    last_end = 0
+    for match in re.finditer(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", text):
+        prefix = text[last_end:match.start()]
+        bold = match.group(1)
+        parts.extend((prefix, bold))
+        offset += len(prefix.encode("utf-16-le")) // 2
+        length = len(bold.encode("utf-16-le")) // 2
+        entities.append({"type": "bold", "offset": offset, "length": length})
+        offset += length
+        last_end = match.end()
+    parts.append(text[last_end:])
+    return "".join(parts), entities
+
+
 def send_telegram(text: str, token: str, chat_id: str, thread_id: int) -> None:
+    text, entities = bold_entities(text)
+    chunk_start = 0
     for chunk in split_message(text):
+        chunk_size = len(chunk.encode("utf-16-le")) // 2
+        chunk_end = chunk_start + chunk_size
+        chunk_entities = []
+        for entity in entities:
+            start = max(chunk_start, entity["offset"])
+            end = min(chunk_end, entity["offset"] + entity["length"])
+            if start < end:
+                chunk_entities.append({"type": "bold", "offset": start - chunk_start, "length": end - start})
+        chunk_start = chunk_end
         try:
             response = requests.post(
                 f"https://api.telegram.org/bot{token}/sendMessage",
-                json={"chat_id": chat_id, "message_thread_id": thread_id, "text": chunk},
+                json={"chat_id": chat_id, "message_thread_id": thread_id,
+                      "text": chunk, "entities": chunk_entities},
                 timeout=20,
             )
             response.raise_for_status()

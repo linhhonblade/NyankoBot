@@ -15,10 +15,15 @@ class TelegramSimulationTests(unittest.TestCase):
 
         def redirect(url, **kwargs):
             self.assertEqual(url, "https://api.telegram.org/bottest-token/sendMessage")
+            if kwargs["json"]["chat_id"] == "123" and kwargs["json"]["message_thread_id"] == 42:
+                self.assertEqual(kwargs["json"]["text"], "🌸 hello")
+                self.assertEqual(kwargs["json"]["entities"], [
+                    {"type": "bold", "offset": 3, "length": 5}
+                ])
             return session.post(f"{base}/bot{url.split('/bot', 1)[1]}", **kwargs)
 
         with patch("daily_bot.requests.post", side_effect=redirect):
-            send_telegram("hello", "test-token", "123", 42)
+            send_telegram("🌸 **hello**", "test-token", "123", 42)
             with self.assertRaises(RuntimeError):
                 send_telegram("hello", "test-token", "invalid", 42)
             with self.assertRaises(RuntimeError):

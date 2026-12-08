@@ -35,8 +35,24 @@ assumptions:
       daily_bot.py; postman/mocks/telegram/default.js;
       tests/test_telegram_simulation.py
     updated_at: "2026-12-04"
+  - id: bold-message-entities
+    status: supported
+    claim: sendMessage accepts bold entities with UTF-16 offsets and lengths.
+    reason: Telegram documents entities as an alternative to parse_mode and
+      specifies UTF-16 code units for entity offsets and lengths.
+    verification: On 2026-12-08, tests checked the serialized bold entity after
+      an emoji and the stand-in returned HTTP 200; invalid chat and topic
+      returned HTTP 400. Rendering on the real Telegram client is unverified.
+    source: https://core.telegram.org/bots/api/methods/sendmessage.md;
+      https://core.telegram.org/bots/api/types/messageentity.md;
+      tests/test_telegram_simulation.py; tests/test_daily_bot.py
+    updated_at: "2026-12-08"
 fingerprints:
   - id: initial-local-run
     date: "2026-12-04"
     commit: c407b9cbf648d05f02621358c0199db7a6993154 (working tree modified)
+    cli: 1.75.0
+  - id: bold-formatting-local-run
+    date: "2026-12-08"
+    commit: 6699fb8d3404097041c220948e4bcc134f5b9c88 (working tree modified)
     cli: 1.75.0

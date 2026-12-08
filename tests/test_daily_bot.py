@@ -34,6 +34,30 @@ class TelegramTests(unittest.TestCase):
         self.assertTrue(all(len(chunk.encode("utf-16-le")) // 2 <= 4000 for chunk in chunks))
 
     @patch("daily_bot.requests.post")
+    def test_bold_uses_utf16_entities_and_preserves_special_characters(self, post):
+        post.return_value.json.return_value = {"ok": True}
+        send_telegram("🌸 **Công việc:** A & B < 2. **lỗi", "test-token", "123", 42)
+        payload = post.call_args.kwargs["json"]
+        self.assertEqual(payload["text"], "🌸 Công việc: A & B < 2. **lỗi")
+        self.assertEqual(payload["entities"], [{"type": "bold", "offset": 3, "length": 10}])
+
+    @patch("daily_bot.requests.post")
+    def test_bold_crossing_message_boundary_stays_bold(self, post):
+        post.return_value.json.return_value = {"ok": True}
+        send_telegram("a" * 3999 + "**😀xy**!", "test-token", "123", 42)
+        first, second = [call.kwargs["json"] for call in post.call_args_list]
+        self.assertEqual(first["text"], "a" * 3999)
+        self.assertEqual(first["entities"], [])
+        self.assertEqual(second["text"], "😀xy!")
+        self.assertEqual(second["entities"], [{"type": "bold", "offset": 0, "length": 4}])
+
+        post.reset_mock()
+        send_telegram("a" * 3999 + "**xyz**!", "test-token", "123", 42)
+        first, second = [call.kwargs["json"] for call in post.call_args_list]
+        self.assertEqual(first["entities"], [{"type": "bold", "offset": 3999, "length": 1}])
+        self.assertEqual(second["entities"], [{"type": "bold", "offset": 0, "length": 2}])
+
+    @patch("daily_bot.requests.post")
     def test_every_chunk_targets_the_topic(self, post):
         post.return_value.json.return_value = {"ok": True}
         send_telegram("x" * 8001, "test-token", "123", 42)
