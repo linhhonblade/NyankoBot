@@ -19,13 +19,27 @@ def _vietnamese(ganzhi: str) -> str:
     return f"{GAN[ganzhi[0]]} {ZHI[ganzhi[1]]}"
 
 
-def build_message(day: dt.date) -> str:
+def _terms_at_seven(day: dt.date):
     local_time = dt.datetime.combine(day, dt.time(7), tzinfo=VIETNAM)
     beijing_time = local_time.astimezone(BEIJING)
-    terms = Solar.fromYmdHms(
+    return Solar.fromYmdHms(
         beijing_time.year, beijing_time.month, beijing_time.day,
         beijing_time.hour, beijing_time.minute, beijing_time.second,
     ).getLunar()
+
+
+def month_period(day: dt.date) -> str:
+    boundary = _terms_at_seven(day).getPrevJie().getSolar()
+    beijing_time = dt.datetime(
+        boundary.getYear(), boundary.getMonth(), boundary.getDay(),
+        boundary.getHour(), boundary.getMinute(), boundary.getSecond(),
+        tzinfo=BEIJING,
+    )
+    return beijing_time.astimezone(VIETNAM).date().isoformat()
+
+
+def build_message(day: dt.date) -> str:
+    terms = _terms_at_seven(day)
     local_day = Solar.fromYmd(day.year, day.month, day.day).getLunar()
     return (
         f"Ngày {day:%d/%m/%Y} (07:00, giờ Việt Nam)\n"

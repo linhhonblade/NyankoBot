@@ -8,7 +8,7 @@ import requests
 from copilot import CopilotClient
 from copilot.session_events import AssistantMessageData
 
-from bazi_daily import build_message
+from bazi_daily import build_message, month_period
 from daily_bot import ask_copilot, main, send_telegram, split_message
 
 
@@ -24,6 +24,15 @@ class CalendarTests(unittest.TestCase):
     def test_beijing_time_is_used_for_solar_terms(self):
         # Lập Hạ is 07:12 Beijing time on this date, before 07:00 in Vietnam.
         self.assertIn("Tháng: Đinh Tỵ", build_message(dt.date(2028, 5, 5)))
+
+    def test_month_period_uses_actual_solar_term_and_vietnam_time(self):
+        self.assertEqual(month_period(dt.date(2026, 3, 5)), "2026-02-04")
+        self.assertEqual(month_period(dt.date(2026, 3, 6)), "2026-03-05")
+        self.assertEqual(month_period(dt.date(2026, 3, 20)), "2026-03-05")
+        self.assertEqual(month_period(dt.date(2028, 5, 5)), "2028-05-05")
+        self.assertEqual(month_period(dt.date(2026, 2, 4)), "2026-02-04")
+        self.assertEqual(month_period(dt.date(2031, 5, 5)), "2031-04-05")
+        self.assertEqual(month_period(dt.date(2031, 5, 6)), "2031-05-05")
 
 
 class TelegramTests(unittest.TestCase):
@@ -108,6 +117,21 @@ class CopilotTests(unittest.IsolatedAsyncioTestCase):
              patch("daily_bot.send_telegram") as send:
             await main()
             self.assertEqual(send.call_args.args[1:], ("token", "123", 42))
+
+    async def test_monthly_reading_is_added_only_when_requested(self):
+        env = {"BAZI_PROFILE": "profile", "TG_TOKEN": "token", "TG_CHAT_ID": "123",
+               "TG_THREAD_ID": "42", "COPILOT_GITHUB_TOKEN": "copilot-token"}
+        with patch.dict("os.environ", env, clear=True), \
+             patch("daily_bot.ask_copilot", new_callable=AsyncMock, return_value="answer") as ask, \
+             patch("daily_bot.send_telegram") as send:
+            await main(dt.date(2026, 3, 6), include_monthly=True)
+            prompt = ask.call_args.args[0]
+            self.assertIn("Luận tháng Bát tự", prompt)
+            self.assertIn("2026-03-05", prompt)
+            self.assertIn("Tháng: Tân Mão", prompt)
+            self.assertEqual(send.call_count, 1)
+            await main(dt.date(2026, 3, 7))
+            self.assertNotIn("Luận tháng Bát tự", ask.call_args.args[0])
 
     async def test_response_and_empty_response(self):
         session = AsyncMock()

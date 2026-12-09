@@ -29,6 +29,16 @@ tư vấn y tế hay tài chính.
 Workflow chạy 00:00 UTC (07:00 Việt Nam); GitHub có thể chạy trễ hoặc bỏ
 lịch, và có thể vô hiệu hóa lịch của repo public không hoạt động lâu ngày.
 Chạy lại thủ công sau lỗi có thể gửi trùng nếu một phần tin đã được gửi.
+Khi sang tháng Bát tự mới theo tiết, bot bổ sung luận tháng vào bản tin ngày.
+Tháng được xác định tại 07:00 Việt Nam: nếu tiết đến sau 07:00, luận tháng
+sẽ xuất hiện từ bản tin hôm sau. Nếu lịch bị lỡ, lần chạy thành công tiếp theo
+trong tháng đó sẽ gửi bù; lần đầu sau khi bật tính năng cũng gửi luận tháng
+hiện tại. Không gửi bù các tháng đã qua.
+
+Workflow lưu dấu đã gửi dưới dạng Actions artifact (tối đa 90 ngày) và tuần tự
+hóa các lần chạy. Nếu gửi Telegram thành công nhưng lưu artifact thất bại,
+hoặc artifact bị xóa/hết hạn sớm, lần chạy sau có thể gửi lại luận tháng. Không có bảo đảm
+chống gửi trùng tuyệt đối khi mạng lỗi hoặc chạy thủ công ngoài Actions.
 Copilot và Telegram nhận nội dung lá số; không đưa thông tin không muốn chia sẻ
 vào `BAZI_PROFILE`. Không in bản luận vào log Actions.
 
@@ -43,6 +53,9 @@ python -m venv .venv
 .\.venv\Scripts\python -m unittest discover -s tests
 .\.venv\Scripts\python daily_bot.py
 ```
+
+Chạy trên máy mặc định chỉ gửi luận ngày; thêm `--monthly` để yêu cầu thêm
+luận tháng. Lần chạy trên máy không đọc hoặc cập nhật dấu đã gửi của Actions.
 
 `lunar-python` tính năm và tháng theo thời điểm tiết khí tại 07:00 Việt Nam
 (quy đổi sang giờ Bắc Kinh cho thư viện); trụ ngày theo ngày dân sự Việt Nam.

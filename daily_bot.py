@@ -1,4 +1,5 @@
 import asyncio
+import argparse
 import datetime as dt
 import os
 import re
@@ -9,7 +10,7 @@ import requests
 from copilot import CopilotClient, RuntimeConnection
 from copilot.session_events import AssistantMessageData
 
-from bazi_daily import VIETNAM, build_message
+from bazi_daily import VIETNAM, build_message, month_period
 
 PROMPT = """Bạn là chuyên gia bát tự. Luận chi tiết vận hôm nay bằng tiếng Việt.
 
@@ -22,11 +23,20 @@ Dữ liệu đã tính sẵn lúc 07:00 giờ Việt Nam (KHÔNG tính lại):
 Yêu cầu:
 1. Phân tích công việc, tiền bạc, quan hệ/tình cảm, sức khỏe/tinh thần.
 2. Nêu việc nên làm và nên tránh, kèm khung giờ nếu hợp lý.
-3. Giữ giọng thẳng thắn, không an ủi quá mức, dưới 400 từ.
+3. Giữ giọng thẳng thắn, không an ủi quá mức; phần luận ngày dưới 400 từ.
 4. Không tự khẳng định các dữ liệu lịch chưa được cung cấp; xem đây là
    nội dung tham khảo, không thay thế tư vấn y tế hay tài chính.
 5. Để định dạng Telegram, chỉ dùng **chữ đậm** cho tiêu đề; không dùng các
    cú pháp Markdown khác. Dùng gạch đầu dòng và xuống dòng cho nội dung."""
+
+MONTHLY_INSTRUCTIONS = """
+
+Bổ sung mục **Luận tháng Bát tự**, tách rõ với phần luận ngày ở trên.
+Đây là lần đầu gửi luận cho tháng Bát tự hiện tại, bắt đầu từ ngày {period}
+theo tiết khí và giờ Việt Nam. Phân tích xu hướng trong cả tháng về công việc,
+tài chính, quan hệ và sức khỏe/tinh thần; nêu điều nên làm, nên tránh.
+Chỉ dùng trụ năm, tháng đã cho và lá số được cung cấp; không tự tính can chi
+hoặc khẳng định chính xác ngày kết thúc tháng. Mục luận tháng dưới 400 từ."""
 
 
 class BoldEntity(TypedDict):
@@ -124,7 +134,7 @@ def send_telegram(text: str, token: str, chat_id: str, thread_id: int) -> None:
             raise RuntimeError("Telegram từ chối tin nhắn")
 
 
-async def main() -> None:
+async def main(day: dt.date | None = None, include_monthly: bool = False) -> None:
     profile = required_env("BAZI_PROFILE")
     token = required_env("TG_TOKEN")
     chat_id = required_env("TG_CHAT_ID")
@@ -135,11 +145,19 @@ async def main() -> None:
         raise RuntimeError("TG_THREAD_ID phải là số nguyên") from None
     if thread_id <= 0:
         raise RuntimeError("TG_THREAD_ID phải là số nguyên dương")
-    facts = build_message(dt.datetime.now(VIETNAM).date())
-    answer = await ask_copilot(PROMPT.format(profile=profile, facts=facts), github_token)
+    day = day or dt.datetime.now(VIETNAM).date()
+    facts = build_message(day)
+    prompt = PROMPT.format(profile=profile, facts=facts)
+    if include_monthly:
+        prompt += MONTHLY_INSTRUCTIONS.format(period=month_period(day))
+    answer = await ask_copilot(prompt, github_token)
     send_telegram(f"{facts}\n\n{answer}", token, chat_id, thread_id)
     print("Telegram message sent.")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--date", type=dt.date.fromisoformat)
+    parser.add_argument("--monthly", action="store_true")
+    args = parser.parse_args()
+    asyncio.run(main(args.date, args.monthly))
