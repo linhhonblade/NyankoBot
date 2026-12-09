@@ -1,6 +1,6 @@
 # Nyanko Bot
 
-Mỗi ngày lúc 07:00 giờ Việt Nam, bot tính can chi rồi nhờ GitHub Copilot
+Mỗi ngày lúc 06:30 giờ Việt Nam, bot tính can chi rồi nhờ GitHub Copilot
 luận giải và gửi qua Telegram. Nội dung chỉ để tham khảo, không thay thế
 tư vấn y tế hay tài chính.
 
@@ -26,11 +26,12 @@ tư vấn y tế hay tài chính.
 3. Đưa thay đổi lên nhánh mặc định, bật Actions, sau đó chạy thử
    **Daily BaZi → Run workflow** và kiểm tra Telegram cùng log của job.
 
-Workflow chạy 00:00 UTC (07:00 Việt Nam); GitHub có thể chạy trễ hoặc bỏ
+Workflow được lên lịch 23:30 UTC hôm trước (06:30 Việt Nam); GitHub có thể chạy trễ hoặc bỏ
 lịch, và có thể vô hiệu hóa lịch của repo public không hoạt động lâu ngày.
 Chạy lại thủ công sau lỗi có thể gửi trùng nếu một phần tin đã được gửi.
 Khi sang tháng Bát tự mới theo tiết, bot bổ sung luận tháng vào bản tin ngày.
-Tháng được xác định tại 07:00 Việt Nam: nếu tiết đến sau 07:00, luận tháng
+Tháng được xác định tại 07:00 Việt Nam, ngay cả khi bản tin gửi lúc 06:30:
+nếu tiết đến sau 07:00, luận tháng
 sẽ xuất hiện từ bản tin hôm sau. Nếu lịch bị lỡ, lần chạy thành công tiếp theo
 trong tháng đó sẽ gửi bù; lần đầu sau khi bật tính năng cũng gửi luận tháng
 hiện tại. Không gửi bù các tháng đã qua.
